@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Drone Pilot Link</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+            color: #ffffff;
+            font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        /* HEADER */
+        .header-bar {
+            background: linear-gradient(90deg, #0a0e14 0%, #1a202c 100%);
+            border-bottom: 2px solid #30363d;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            min-height: 50px;
+        }
+
+        .header-left {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .callsign-box {
+            font-size: 0.85rem;
+            color: #58a6ff;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border: 1px solid #30363d;
+            padding: 6px 12px;
+            border-radius: 3px;
+            background: rgba(0, 0, 0, 0.3);
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #pilotName {
+            color: #d000ff;
+            text-shadow: 0 0 10px rgba(208, 0, 255, 0.6);
+            margin-left: 6px;
+            font-size: 0.75rem;
+        }
+
+        .status-indicator {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .status-dot.secure {
+            background: #3fb950;
+            box-shadow: 0 0 8px rgba(63, 185, 80, 0.6);
+        }
+
+        .status-dot.danger {
+            background: #ff3333;
+            box-shadow: 0 0 8px rgba(255, 51, 51, 0.6);
+            animation: pulse-danger 0.5s infinite;
+        }
+
+        @keyframes pulse-danger {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        /* MAIN CONTENT */
+        .content-wrapper {
+            display: flex;
+            flex: 1;
+            gap: 0;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+        }
+
+        /* PORTRAIT LAYOUT (Mobile Default) */
+        @media (orientation: portrait) {
+            .content-wrapper {
+                flex-direction: column;
+            }
+
+            /* CONTROLS SECTION */
+            .control-section {
+                width: 100%;
+                height: 35%;
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-around;
+                background: linear-gradient(180deg, #0a0e14 0%, #161b22 100%);
+                border-bottom: 2px solid #30363d;
+                padding: 10px;
+                flex-shrink: 0;
+            }
+
+            .slider-container {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                height: 100%;
+                flex: 0 0 auto;
+            }
+
+            .slider-label {
+                font-size: 0.8rem;
+                letter-spacing: 1px;
+                color: #8b949e;
+                font-weight: 700;
+                text-transform: uppercase;
+            }
+
+            input[type=range][orient=vertical] {
+                writing-mode: bt-lr;
+                -webkit-appearance: slider-vertical;
+                appearance: slider-vertical;
+                width: 50px;
+                height: 120px;
+                background: transparent;
+                cursor: pointer;
+                accent-color: #00ffff;
+            }
+
+            #val-throttle {
+                font-size: 1.5rem;
+                font-weight: 800;
+                color: #00ffff;
+                text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+                min-width: 50px;
+                text-align: center;
+            }
+
+            /* SENSOR SECTION */
+            .sensor-section {
+                width: 100%;
+                height: 30%;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-around;
+                background: linear-gradient(180deg, #0d1117 0%, #161b22 100%);
+                padding: 10px;
+                border-bottom: 2px solid #30363d;
+                flex-shrink: 0;
+                overflow: hidden;
+            }
+
+            .sensor-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                margin-bottom: 8px;
+            }
+
+            .sensor-card {
+                background: rgba(48, 54, 61, 0.6);
+                border-radius: 4px;
+                padding: 10px;
+                text-align: center;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                transition: all 0.2s;
+                min-height: 60px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+
+            .sensor-card:active {
+                background: rgba(88, 166, 255, 0.1);
+                border-color: #58a6ff;
+            }
+
+            .val {
+                font-size: 1.5rem;
+                font-weight: 700;
+                color: #ecf2f8;
+            }
+
+            .label {
+                color: #8b949e;
+                font-size: 0.65rem;
+                margin-top: 3px;
+                text-transform: uppercase;
+            }
+
+            button {
+                background: linear-gradient(135deg, #238636 0%, #2ea043 100%);
+                color: #fff;
+                border: none;
+                padding: 10px 20px;
+                font-size: 0.9rem;
+                border-radius: 6px;
+                font-weight: 700;
+                letter-spacing: 1px;
+                cursor: pointer;
+                box-shadow: 0 4px 20px rgba(46, 160, 67, 0.4);
+                transition: transform 0.1s;
+                width: 100%;
+                touch-action: manipulation;
+            }
+
+            button:active {
+                transform: scale(0.95);
+            }
+
+            button:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+            #statusText {
+                margin-top: 6px;
+                font-size: 0.7rem;
+                color: #8b949e;
+                letter-spacing: 0.5px;
+                text-align: center;
+            }
+
+            /* DETECTION SECTION */
+            .detection-section {
+                width: 100%;
+                height: 35%;
+                display: flex;
+                flex-direction: column;
+                background: linear-gradient(180deg, #161b22 0%, #0d1117 100%);
+                padding: 10px;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                flex-shrink: 1;
+            }
+
+            .detection-header {
+                font-size: 0.85rem;
+                font-weight: 700;
+                letter-spacing: 1px;
+                color: #58a6ff;
+                margin-bottom: 8px;
+                padding-bottom: 6px;
+                border-bottom: 1px solid #30363d;
+                text-transform: uppercase;
+                flex-shrink: 0;
+            }
+
+            #detectionList {
+                flex: 1;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .detection-item {
+                background: rgba(48, 54, 61, 0.8);
+                border-left: 3px solid #58a6ff;
+                padding: 8px 10px;
+                margin-bottom: 8px;
+                border-radius: 3px;
+                font-size: 0.75rem;
+                transition: all 0.2s;
+            }
+
+            .detection-item.threat {
+                border-left-color: #ff3333;
+                background: rgba(255, 51, 51, 0.1);
+            }
+
+            .detection-item.bio {
+                border-left-color: #3fb950;
+                background: rgba(63, 185, 80, 0.1);
+            }
+
+            .detection-item.wreck {
+                border-left-color: #d000ff;
+                background: rgba(208, 0, 255, 0.1);
+            }
+
+            .detection-type {
+                font-weight: 700;
+                color: #58a6ff;
+                display: inline-block;
+            }
+
+            .detection-type.threat {
+                color: #ff3333;
+            }
+
+            .detection-type.bio {
+                color: #3fb950;
+            }
+
+            .detection-type.wreck {
+                color: #d000ff;
+            }
+
+            .detection-range {
+                color: #8b949e;
+                font-size: 0.7rem;
+                margin-top: 3px;
+            }
+
+            .no-detections {
+                color: #6e7681;
+                font-style: italic;
+                text-align: center;
+                padding: 20px 0;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* LANDSCAPE LAYOUT */
+        @media (orientation: landscape) {
+            .content-wrapper {
+                flex-direction: row;
+            }
+
+            /* CONTROLS SECTION */
+            .control-section {
+                width: 30%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                background: linear-gradient(90deg, #0a0e14 0%, #161b22 100%);
+                border-right: 2px solid #30363d;
+                padding: 12px 8px;
+                flex-shrink: 0;
+            }
+
+            .slider-container {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                height: 100%;
+                flex: 1;
+            }
+
+            .slider-label {
+                font-size: 0.9rem;
+                letter-spacing: 1px;
+                color: #8b949e;
+                font-weight: 700;
+                text-transform: uppercase;
+            }
+
+            input[type=range][orient=vertical] {
+                writing-mode: bt-lr;
+                -webkit-appearance: slider-vertical;
+                appearance: slider-vertical;
+                width: 50px;
+                height: 250px;
+                background: transparent;
+                cursor: pointer;
+                accent-color: #00ffff;
+            }
+
+            #val-throttle {
+                font-size: 2rem;
+                font-weight: 800;
+                color: #00ffff;
+                text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+                min-width: 60px;
+                text-align: center;
+            }
+
+            /* SENSOR SECTION */
+            .sensor-section {
+                width: 35%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                background: linear-gradient(90deg, #0d1117 0%, #161b22 100%);
+                padding: 16px 12px;
+                border-right: 2px solid #30363d;
+                flex-shrink: 0;
+                overflow: hidden;
+            }
+
+            .sensor-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+                margin-bottom: 16px;
+            }
+
+            .sensor-card {
+                background: rgba(48, 54, 61, 0.6);
+                border-radius: 6px;
+                padding: 14px;
+                text-align: center;
+                border: 1px solid rgba(255, 255, 255, 0.1);
+                transition: all 0.2s;
+                min-height: 70px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+
+            .sensor-card:active {
+                background: rgba(88, 166, 255, 0.1);
+                border-color: #58a6ff;
+            }
+
+            .val {
+                font-size: 1.8rem;
+                font-weight: 700;
+                color: #ecf2f8;
+            }
+
+            .label {
+                color: #8b949e;
+                font-size: 0.75rem;
+                margin-top: 4px;
+                text-transform: uppercase;
+            }
+
+            button {
+                background: linear-gradient(135deg, #238636 0%, #2ea043 100%);
+                color: #fff;
+                border: none;
+                padding: 12px 28px;
+                font-size: 0.95rem;
+                border-radius: 6px;
+                font-weight: 700;
+                letter-spacing: 1px;
+                cursor: pointer;
+                box-shadow: 0 4px 20px rgba(46, 160, 67, 0.4);
+                transition: transform 0.1s;
+                width: 90%;
+                touch-action: manipulation;
+            }
+
+            button:active {
+                transform: scale(0.95);
+            }
+
+            button:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+            #statusText {
+                margin-top: 12px;
+                font-size: 0.8rem;
+                color: #8b949e;
+                letter-spacing: 0.5px;
+                text-align: center;
+            }
+
+            /* DETECTION SECTION */
+            .detection-section {
+                width: 35%;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                background: linear-gradient(90deg, #161b22 0%, #0d1117 100%);
+                padding: 12px;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                flex-shrink: 1;
+            }
+
+            .detection-header {
+                font-size: 0.9rem;
+                font-weight: 700;
+                letter-spacing: 1px;
+                color: #58a6ff;
+                margin-bottom: 10px;
+                padding-bottom: 8px;
+                border-bottom: 1px solid #30363d;
+                text-transform: uppercase;
+                flex-shrink: 0;
+            }
+
+            #detectionList {
+                flex: 1;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .detection-item {
+                background: rgba(48, 54, 61, 0.8);
+                border-left: 3px solid #58a6ff;
+                padding: 10px 12px;
+                margin-bottom: 10px;
+                border-radius: 4px;
+                font-size: 0.8rem;
+                transition: all 0.2s;
+            }
+
+            .detection-item.threat {
+                border-left-color: #ff3333;
+                background: rgba(255, 51, 51, 0.1);
+            }
+
+            .detection-item.bio {
+                border-left-color: #3fb950;
+                background: rgba(63, 185, 80, 0.1);
+            }
+
+            .detection-item.wreck {
+                border-left-color: #d000ff;
+                background: rgba(208, 0, 255, 0.1);
+            }
+
+            .detection-type {
+                font-weight: 700;
+                color: #58a6ff;
+                display: inline-block;
+            }
+
+            .detection-type.threat {
+                color: #ff3333;
+            }
+
+            .detection-type.bio {
+                color: #3fb950;
+            }
+
+            .detection-type.wreck {
+                color: #d000ff;
+            }
+
+            .detection-range {
+                color: #8b949e;
+                font-size: 0.75rem;
+                margin-top: 4px;
+            }
+
+            .no-detections {
+                color: #6e7681;
+                font-style: italic;
+                text-align: center;
+                padding: 30px 0;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* Scrollbar styling */
+        .detection-section::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .detection-section::-webkit-scrollbar-track {
+            background: rgba(30, 30, 30, 0.5);
+        }
+
+        .detection-section::-webkit-scrollbar-thumb {
+            background: rgba(88, 166, 255, 0.5);
+            border-radius: 3px;
+        }
+
+        /* Touch device optimizations */
+        @media (hover: none) and (pointer: coarse) {
+            button {
+                padding: 14px 24px;
+                min-height: 44px;
+            }
+
+            .sensor-card {
+                min-height: 56px;
+            }
+
+            input[type=range] {
+                padding: 8px;
+            }
+        }
+
+        /* Prevent zoom on input */
+        input[type="range"],
+        input[type="button"],
+        button {
+            font-size: 16px;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+</head>
+
+<body>
+    <div class="header-bar">
+        <div class="header-left">
+            <div class="callsign-box">CALLSIGN: <span id="pilotName">CONNECTING...</span></div>
+            <div class="status-indicator">
+                <div class="status-dot secure" id="statusDot"></div>
+                <span id="statusLabel">INITIALIZING</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-wrapper">
+        <div class="control-section">
+            <div class="slider-container">
+                <div class="slider-label">THRUST</div>
+                <input type="range" id="throttle" orient="vertical" min="0" max="10" step="0.1" value="0">
+                <div id="val-throttle">0.0</div>
+            </div>
+        </div>
+
+        <div class="sensor-section">
+            <div class="sensor-grid">
+                <div class="sensor-card">
+                    <div class="val" id="val-gamma">0</div>
+                    <div class="label">PITCH</div>
+                </div>
+                <div class="sensor-card">
+                    <div class="val" id="val-beta">0</div>
+                    <div class="label">ROLL</div>
+                </div>
+            </div>
+            <button id="startBtn">INITIALIZE SYSTEM</button>
+            <button id="kineticBtn" style="display:none; background: linear-gradient(135deg, #aa0000 0%, #ff3333 100%); margin-bottom: 8px;">⚠️ SIMULATE KINETIC STRIKE</button>
+            <div id="statusText">WAITING FOR INPUT</div>
+        </div>
+
+        <div class="detection-section">
+            <div class="detection-header">🔍 SONAR CONTACTS</div>
+            <div id="detectionList">
+                <div class="no-detections">NO CONTACTS</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const statusText = document.getElementById('statusText');
+        const statusLabel = document.getElementById('statusLabel');
+        const statusDot = document.getElementById('statusDot');
+        const pilotNameDisplay = document.getElementById('pilotName');
+        const throttleInput = document.getElementById('throttle');
+        const valThrottle = document.getElementById('val-throttle');
+        const valBeta = document.getElementById('val-beta');
+        const valGamma = document.getElementById('val-gamma');
+        const detectionList = document.getElementById('detectionList');
+
+        let socket = null;
+        let lastSecurityState = 'SECURE';
+        let currentPilotId = null;
+        let recentDetections = new Map(); // Track recent detections
+        let quantumKey = null;
+
+        // --- HAPTIC ENGINE ---
+        function pulse(ms) {
+            if (navigator.vibrate) navigator.vibrate(ms);
+        }
+
+        throttleInput.addEventListener('input', () => {
+            pulse(10);
+        });
+
+        function updateDetectionDisplay(detections) {
+            if (!detections || detections.length === 0) {
+                detectionList.innerHTML = '<div class="no-detections">NO CONTACTS</div>';
+                return;
+            }
+
+            // Sort by range (closest first)
+            detections.sort((a, b) => a.range - b.range);
+
+            detectionList.innerHTML = detections.map((det, idx) => {
+                const typeClass = det.threat ? 'threat' : (det.type === 'WHALE' || det.type === 'BUBBLES' ? 'bio' : 'wreck');
+                const threatStr = det.threat ? '⚠️ THREAT' : '✓ SAFE';
+                const typeIcon = det.threat ? '🛠️' : (det.type === 'WHALE' || det.type === 'BUBBLES' ? '🐋' : '⚓');
+
+                return `
+                    <div class="detection-item ${typeClass}">
+                        <div>
+                            <span class="detection-type ${typeClass}">${typeIcon} ${det.type}</span>
+                            <span style="color: #8b949e; margin-left: 10px;">●</span>
+                            <span style="color: ${det.threat ? '#ff3333' : '#3fb950'}; margin-left: 10px; font-weight: 600;">${threatStr}</span>
+                        </div>
+                        <div class="detection-range">Range: ${det.range.toFixed(1)}m | Depth: ${det.sonarValue}m</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function connectSocket() {
+            socket = io({ query: { type: 'drone' } });
+
+            socket.on('connect', () => {
+                currentPilotId = socket.id;
+                statusText.innerText = "UPLINK ESTABLISHED - STANDBY";
+                statusText.style.color = "#3fb950";
+                statusLabel.innerText = "UPLINK ACTIVE";
+                statusDot.className = "status-dot secure";
+                startBtn.style.display = 'none';
+                document.getElementById('kineticBtn').style.display = 'block';
+                pulse(200);
+            });
+
+            socket.on('securityStatus', (data) => {
+                if (data.id === socket.id) {
+                    pilotNameDisplay.innerText = data.name;
+                    quantumKey = data.key;
+                    pilotNameDisplay.style.color = "#d000ff";
+                    pilotNameDisplay.style.textShadow = "0 0 10px rgba(208,0,255,0.6)";
+                    statusText.innerText = "SECURE QUANTUM CHANNEL ACTIVE";
+                }
+            });
+
+            // Listen for object detections
+            socket.on('objectDetected', (data) => {
+                if (data.droneId === currentPilotId) {
+                    // Update detection map with timestamp
+                    if (data.objectData) {
+                        const key = `${data.objectData.type}_${data.range.toFixed(0)}`;
+                        recentDetections.set(key, {
+                            type: data.objectData.type,
+                            threat: data.objectData.threat,
+                            range: data.range,
+                            sonarValue: data.objectData.sonarValue,
+                            time: Date.now()
+                        });
+                    }
+
+                    // Clean up old detections (older than 30 seconds)
+                    const now = Date.now();
+                    for (let [key, val] of recentDetections) {
+                        if (now - val.time > 30000) {
+                            recentDetections.delete(key);
+                        }
+                    }
+
+                    updateDetectionDisplay(Array.from(recentDetections.values()));
+                }
+            });
+
+            // Listen for Hack Status
+            socket.on('updateDrone', (data) => {
+                if (data.name === pilotNameDisplay.innerText) {
+                    if (data.securityState === 'COMPROMISED' && lastSecurityState !== 'COMPROMISED') {
+                        if (navigator.vibrate) navigator.vibrate([500, 100, 500, 100, 1000]);
+                        statusText.innerText = "⚠️ WARNING: INTRUSION DETECTED";
+                        statusText.style.color = "#ff3333";
+                        statusLabel.innerText = "COMPROMISED";
+                        statusDot.className = "status-dot danger";
+                    } else if (data.securityState === 'SECURE' && lastSecurityState !== 'SECURE') {
+                        statusText.innerText = "✓ SYSTEM SECURE";
+                        statusText.style.color = "#3fb950";
+                        statusLabel.innerText = "SECURE";
+                        statusDot.className = "status-dot secure";
+                    }
+                    lastSecurityState = data.securityState;
+                }
+            });
+        }
+
+        function sendEncryptedPayload(payload) {
+            if (!socket || !quantumKey) return;
+            const ciphertext = CryptoJS.AES.encrypt(JSON.stringify(payload), quantumKey).toString();
+            socket.emit('encryptedData', ciphertext);
+        }
+
+        function handleData(event, type) {
+            let b = 0, g = 0;
+            if (type === 'motion') {
+                b = (event.accelerationIncludingGravity.x || 0) * 5;
+                g = (event.accelerationIncludingGravity.y || 0) * 5;
+            } else {
+                b = event.beta || 0;
+                g = event.gamma || 0;
+            }
+
+            const altitude = parseFloat(throttleInput.value);
+            valThrottle.innerText = altitude.toFixed(1);
+            valBeta.innerText = b.toFixed(0);
+            valGamma.innerText = g.toFixed(0);
+
+            sendEncryptedPayload({ beta: b, gamma: g, throttle: altitude, type: type });
+        }
+
+        startBtn.addEventListener('click', () => {
+            statusText.innerText = "CALIBRATING SENSORS...";
+            connectSocket();
+
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission()
+                    .then(res => {
+                        if (res === 'granted') window.addEventListener('deviceorientation', (e) => handleData(e, 'iOS'));
+                        else { statusText.innerText = "⚠️ PERMISSION DENIED"; statusText.style.color = "#ff3333"; }
+                    })
+                    .catch(console.error);
+            } else {
+                window.addEventListener('deviceorientation', (e) => handleData(e, 'Standard'));
+                window.addEventListener('devicemotion', (e) => handleData(e, 'motion'));
+            }
+        });
+
+        document.getElementById('kineticBtn').addEventListener('click', () => {
+            const btn = document.getElementById('kineticBtn');
+            btn.disabled = true;
+            btn.innerText = "BRACE FOR IMPACT...";
+
+            if (navigator.vibrate) navigator.vibrate(2000);
+
+            statusText.innerText = "WARNING: INCOMING KINETIC THREAT!";
+            statusText.style.color = "#ffaa00";
+
+            setTimeout(() => {
+                statusText.innerText = "CRITICAL DAMAGE! DISTRESS BEACON ACTIVE.";
+                statusText.style.color = "#ff3333";
+                btn.innerText = "MAYDAY BROADCASTING";
+
+                sendEncryptedPayload({
+                    beta: parseFloat(valBeta.innerText),
+                    gamma: parseFloat(valGamma.innerText),
+                    throttle: parseFloat(valThrottle.innerText),
+                    force_g: 50,
+                    type: 'KINETIC_STRIKE'
+                });
+            }, 2000);
+        });
+    </script>
+</body>
+
+</html>

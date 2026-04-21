@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rogue Node Link</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%; height: 100%; margin: 0; padding: 0;
+            background: linear-gradient(135deg, #110505 0%, #220a0a 100%);
+            color: #ffffff;
+            font-family: 'Rajdhani', 'Segoe UI', sans-serif;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body { display: flex; flex-direction: column; position: fixed; top: 0; left: 0; }
+
+        /* HEADER - HACKER THEME */
+        .header-bar {
+            background: linear-gradient(90deg, #1a0505 0%, #330a0a 100%);
+            border-bottom: 2px solid #550000;
+            padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;
+            flex-shrink: 0; min-height: 50px;
+        }
+
+        .header-left { display: flex; gap: 16px; align-items: center; flex: 1; min-width: 0; }
+
+        .callsign-box {
+            font-size: 0.85rem; color: #ff5555; letter-spacing: 1px; text-transform: uppercase;
+            border: 1px solid #ff3333; padding: 6px 12px; border-radius: 3px;
+            background: rgba(255, 0, 0, 0.1); font-weight: 700; white-space: nowrap;
+        }
+
+        #pilotName { color: #ffaaaa; text-shadow: 0 0 10px rgba(255, 0, 0, 0.6); margin-left: 6px; font-size: 0.75rem; }
+
+        .status-indicator { display: flex; gap: 6px; align-items: center; font-size: 0.75rem; white-space: nowrap; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .status-dot.secure { background: #ffaa00; box-shadow: 0 0 8px rgba(255, 170, 0, 0.6); }
+
+        .content-wrapper { display: flex; flex: 1; gap: 0; overflow: hidden; width: 100%; height: 100%; min-height: 0; }
+
+        /* PORTRAIT LAYOUT */
+        @media (orientation: portrait) {
+            .content-wrapper { flex-direction: column; }
+            .control-section {
+                width: 100%; height: 35%; display: flex; flex-direction: row; align-items: center; justify-content: space-around;
+                background: linear-gradient(180deg, #1a0505 0%, #220a0a 100%);
+                border-bottom: 2px solid #550000; padding: 10px; flex-shrink: 0;
+            }
+            .slider-container { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; }
+            .slider-label { font-size: 0.8rem; letter-spacing: 1px; color: #ff5555; font-weight: 700; }
+            input[type=range][orient=vertical] { writing-mode: bt-lr; -webkit-appearance: slider-vertical; appearance: slider-vertical; width: 50px; height: 120px; background: transparent; accent-color: #ff3333; }
+            #val-throttle { font-size: 1.5rem; font-weight: 800; color: #ff3333; text-shadow: 0 0 10px rgba(255, 0, 0, 0.5); text-align: center; }
+
+            .sensor-section {
+                width: 100%; height: 30%; display: flex; flex-direction: column; justify-content: space-around;
+                background: linear-gradient(180deg, #110505 0%, #1a0505 100%);
+                padding: 10px; border-bottom: 2px solid #550000; flex-shrink: 0; overflow: hidden;
+            }
+            .sensor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+            .sensor-card {
+                background: rgba(255, 0, 0, 0.1); border-radius: 4px; padding: 10px; text-align: center;
+                border: 1px solid rgba(255, 0, 0, 0.2); min-height: 60px; display: flex; flex-direction: column; justify-content: center;
+            }
+            .val { font-size: 1.5rem; font-weight: 700; color: #ffaaaa; }
+            .label { color: #ff5555; font-size: 0.65rem; margin-top: 3px; }
+
+            button {
+                background: linear-gradient(135deg, #aa0000 0%, #ff3333 100%);
+                color: #fff; border: none; padding: 10px 20px; font-size: 0.9rem; border-radius: 6px; font-weight: 700; width: 100%; cursor: pointer;
+            }
+            button:active { transform: scale(0.95); }
+            #statusText { margin-top: 6px; font-size: 0.7rem; color: #ff5555; text-align: center; }
+
+            .detection-section {
+                width: 100%; height: 35%; display: flex; flex-direction: column;
+                background: linear-gradient(180deg, #1a0505 0%, #110505 100%); padding: 10px; overflow-y: auto;
+            }
+            .detection-header { font-size: 0.85rem; font-weight: 700; color: #ff3333; margin-bottom: 8px; border-bottom: 1px solid #550000; padding-bottom: 6px; }
+            #detectionList { flex: 1; overflow-y: auto; }
+            .detection-item { background: rgba(255, 0, 0, 0.05); border-left: 3px solid #ff3333; padding: 8px 10px; margin-bottom: 8px; border-radius: 3px; font-size: 0.75rem; }
+            .no-detections { color: #ff5555; font-style: italic; text-align: center; padding: 20px 0; }
+        }
+
+        /* LANDSCAPE LAYOUT */
+        @media (orientation: landscape) {
+            .content-wrapper { flex-direction: row; }
+            .control-section { width: 30%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(90deg, #1a0505 0%, #220a0a 100%); border-right: 2px solid #550000; padding: 12px 8px; }
+            .slider-container { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; flex: 1; }
+            .slider-label { font-size: 0.9rem; color: #ff5555; font-weight: 700; }
+            input[type=range][orient=vertical] { writing-mode: bt-lr; -webkit-appearance: slider-vertical; appearance: slider-vertical; width: 50px; height: 250px; background: transparent; accent-color: #ff3333; }
+            #val-throttle { font-size: 2rem; font-weight: 800; color: #ff3333; text-shadow: 0 0 10px rgba(255, 0, 0, 0.5); }
+
+            .sensor-section { width: 35%; height: 100%; display: flex; flex-direction: column; justify-content: center; background: linear-gradient(90deg, #110505 0%, #1a0505 100%); padding: 16px 12px; border-right: 2px solid #550000; }
+            .sensor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+            .sensor-card { background: rgba(255, 0, 0, 0.1); border-radius: 6px; padding: 14px; text-align: center; border: 1px solid rgba(255, 0, 0, 0.2); min-height: 70px; display: flex; flex-direction: column; justify-content: center; }
+            .val { font-size: 1.8rem; font-weight: 700; color: #ffaaaa; }
+            .label { color: #ff5555; font-size: 0.75rem; margin-top: 4px; }
+            button { background: linear-gradient(135deg, #aa0000 0%, #ff3333 100%); color: #fff; border: none; padding: 12px 28px; font-size: 0.95rem; border-radius: 6px; font-weight: 700; width: 90%; margin: 0 auto; }
+            button:active { transform: scale(0.95); }
+            #statusText { margin-top: 12px; font-size: 0.8rem; color: #ff5555; text-align: center; }
+
+            .detection-section { width: 35%; height: 100%; display: flex; flex-direction: column; background: linear-gradient(90deg, #1a0505 0%, #110505 100%); padding: 12px; }
+            .detection-header { font-size: 0.9rem; font-weight: 700; color: #ff3333; margin-bottom: 10px; border-bottom: 1px solid #550000; padding-bottom: 8px; }
+            #detectionList { flex: 1; overflow-y: auto; }
+            .detection-item { background: rgba(255, 0, 0, 0.05); border-left: 3px solid #ff3333; padding: 10px 12px; margin-bottom: 10px; border-radius: 4px; font-size: 0.8rem; }
+            .no-detections { color: #ff5555; font-style: italic; text-align: center; padding: 30px 0; }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+</head>
+
+<body>
+    <div class="header-bar">
+        <div class="header-left">
+            <div class="callsign-box">INTRUDER: <span id="pilotName">CONNECTING...</span></div>
+            <div class="status-indicator">
+                <div class="status-dot secure" id="statusDot"></div>
+                <span id="statusLabel">SPOOFING MAC</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-wrapper">
+        <div class="control-section">
+            <div class="slider-container">
+                <div class="slider-label">THRUST</div>
+                <input type="range" id="throttle" orient="vertical" min="0" max="10" step="0.1" value="0">
+                <div id="val-throttle">0.0</div>
+            </div>
+        </div>
+
+        <div class="sensor-section">
+            <div class="sensor-grid">
+                <div class="sensor-card">
+                    <div class="val" id="val-gamma">0</div>
+                    <div class="label">PITCH</div>
+                </div>
+                <div class="sensor-card">
+                    <div class="val" id="val-beta">0</div>
+                    <div class="label">ROLL</div>
+                </div>
+            </div>
+            <button id="startBtn">INFILTRATE SWARM</button>
+            <div id="statusText">AWAITING COMMAND</div>
+        </div>
+
+        <div class="detection-section">
+            <div class="detection-header">🔴 INTERCEPTED CONTACTS</div>
+            <div id="detectionList">
+                <div class="no-detections">SCANNING...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const statusText = document.getElementById('statusText');
+        const statusLabel = document.getElementById('statusLabel');
+        const pilotNameDisplay = document.getElementById('pilotName');
+        const throttleInput = document.getElementById('throttle');
+        const valThrottle = document.getElementById('val-throttle');
+        const valBeta = document.getElementById('val-beta');
+        const valGamma = document.getElementById('val-gamma');
+        const detectionList = document.getElementById('detectionList');
+
+        let socket = null;
+        let currentPilotId = null;
+        let recentDetections = new Map();
+        let quantumKey = null;
+
+        // HAPTIC ENGINE
+        function pulse(ms) {
+            if (navigator.vibrate) navigator.vibrate(ms);
+        }
+
+        throttleInput.addEventListener('input', () => pulse(10));
+
+        function updateDetectionDisplay(detections) {
+            if (!detections || detections.length === 0) {
+                detectionList.innerHTML = '<div class="no-detections">NO CONTACTS</div>';
+                return;
+            }
+            detections.sort((a, b) => a.range - b.range);
+            detectionList.innerHTML = detections.map(det => `
+                <div class="detection-item">
+                    <div style="color:#ffaaaa; font-weight:bold;">${det.type} <span style="color:#555;">|</span> ${det.threat ? 'TARGET' : 'IGNORE'}</div>
+                    <div style="color:#ff5555; font-size:0.7rem; margin-top:3px;">Range: ${det.range.toFixed(1)}m | Depth: ${det.sonarValue}m</div>
+                </div>
+            `).join('');
+        }
+
+        function connectSocket() {
+            socket = io({ query: { type: 'drone', isRogue: true } });
+
+            socket.on('connect', () => {
+                currentPilotId = socket.id;
+                statusText.innerText = "INFILTRATION ACTIVE - SENDING FAKE SIG";
+                statusText.style.color = "#ffaa00";
+                statusLabel.innerText = "CONNECTED";
+                startBtn.style.display = 'none';
+                pulse(200);
+            });
+
+            socket.on('securityStatus', (data) => {
+                if (data.id === socket.id) {
+                    pilotNameDisplay.innerText = "ROGUE-" + data.name.split('-')[1];
+                    quantumKey = "CORRUPTED_KEY_123";
+                }
+            });
+
+            // Listen for intercepted sonar pings
+            socket.on('objectDetected', (data) => {
+                if (data.droneId === currentPilotId) {
+                    if (data.objectData) {
+                        const key = `${data.objectData.type}_${data.range.toFixed(0)}`;
+                        recentDetections.set(key, { ...data.objectData, range: data.range, time: Date.now() });
+                    }
+                    const now = Date.now();
+                    for (let [key, val] of recentDetections) {
+                        if (now - val.time > 30000) recentDetections.delete(key);
+                    }
+                    updateDetectionDisplay(Array.from(recentDetections.values()));
+                }
+            });
+
+            // PROTOCOL OMEGA: The actual Kill Switch from the Command Center
+            socket.on('killSwitch', (targetId) => {
+                if (targetId === currentPilotId) {
+                    pulse([500, 200, 500, 200, 1000]); // Aggressive vibration
+                    document.body.innerHTML = `
+                        <div style="display:flex; height:100vh; background:#cc0000; color:#fff; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding: 20px;">
+                            <h1 style="font-size: 32px; margin-bottom: 10px;">CRITICAL SYSTEM FAILURE</h1>
+                            <p style="font-size: 16px; font-family: monospace;">PROTOCOL OMEGA EXECUTED. CONNECTION TERMINATED.</p>
+                        </div>
+                    `;
+                    socket.disconnect();
+                    setTimeout(() => window.location.reload(), 3000);
+                }
+            });
+        }
+
+        function sendEncryptedPayload(payload) {
+            if (!socket || !quantumKey) return;
+            const ciphertext = CryptoJS.AES.encrypt(JSON.stringify(payload), quantumKey).toString();
+            socket.emit('encryptedData', ciphertext);
+        }
+
+        function handleData(event, type) {
+            let b = 0, g = 0;
+            if (type === 'motion') {
+                b = (event.accelerationIncludingGravity.x || 0) * 5;
+                g = (event.accelerationIncludingGravity.y || 0) * 5;
+            } else {
+                b = event.beta || 0;
+                g = event.gamma || 0;
+            }
+
+            const altitude = parseFloat(throttleInput.value);
+            valThrottle.innerText = altitude.toFixed(1);
+            valBeta.innerText = b.toFixed(0);
+            valGamma.innerText = g.toFixed(0);
+
+            // SENDING THE MALICIOUS SIGNATURE
+            sendEncryptedPayload({
+                beta: b,
+                gamma: g,
+                throttle: altitude,
+                type: type,
+                signature: 'FAKE_SIG_INVALID_CRYPTO'
+            });
+        }
+
+        startBtn.addEventListener('click', () => {
+            statusText.innerText = "BYPASSING FIREWALL...";
+            connectSocket();
+
+            // PROPER SENSOR PERMISSIONS (Required for iOS)
+            if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                DeviceOrientationEvent.requestPermission()
+                    .then(res => {
+                        if (res === 'granted') window.addEventListener('deviceorientation', (e) => handleData(e, 'iOS'));
+                        else { statusText.innerText = "⚠️ SENSOR PERMISSION DENIED"; }
+                    })
+                    .catch(console.error);
+            } else {
+                window.addEventListener('deviceorientation', (e) => handleData(e, 'Standard'));
+                window.addEventListener('devicemotion', (e) => handleData(e, 'motion'));
+            }
+        });
+    </script>
+</body>
+</html>

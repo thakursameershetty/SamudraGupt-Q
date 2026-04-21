@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>SamudraGupt-Q: Naval Defense</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: #87CEEB;
+            font-family: 'Segoe UI', monospace;
+            user-select: none;
+        }
+
+        /* HUD STYLES */
+        .hud-panel {
+            position: absolute;
+            background: rgba(10, 20, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            color: #ecf0f1;
+            border-radius: 4px;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .hud-panel::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -1px;
+            width: 20px;
+            height: 20px;
+            border-top: 2px solid #00ffff;
+            border-left: 2px solid #00ffff;
+        }
+
+        .hud-panel::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            right: -1px;
+            width: 20px;
+            height: 20px;
+            border-bottom: 2px solid #00ffff;
+            border-right: 2px solid #00ffff;
+        }
+
+        .hud-title {
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: #00aaaa;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.2);
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .status-secure {
+            color: #00ffaa;
+            text-shadow: 0 0 8px rgba(0, 255, 170, 0.4);
+        }
+
+        .status-danger {
+            color: #ff3333;
+            text-shadow: 0 0 8px rgba(255, 51, 51, 0.6);
+            animation: pulse-red 1s infinite;
+        }
+
+        .status-quantum {
+            color: #d000ff;
+            text-shadow: 0 0 10px rgba(208, 0, 255, 0.5);
+        }
+
+        .status-warn {
+            color: #ffcc00;
+        }
+
+        #hud-left {
+            top: 30px;
+            left: 30px;
+            width: 280px;
+        }
+
+        #hud-right {
+            top: 30px;
+            right: 30px;
+            width: 320px;
+            text-align: right;
+        }
+
+        #hud-right .hud-panel::before {
+            border-right: 2px solid #d000ff;
+            border-left: none;
+            left: auto;
+            right: -1px;
+        }
+
+        #hud-right .hud-panel::after {
+            border-left: 2px solid #d000ff;
+            border-right: none;
+            right: auto;
+            left: -1px;
+        }
+
+        #hud-bottom {
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 700px;
+            display: flex;
+            justify-content: space-between;
+            border-top: 2px solid #ffcc00;
+        }
+
+        .privacy-block {
+            text-align: center;
+            flex: 1;
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Ocean depth filter */
+        #ocean-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(200, 230, 250, 0) 0%, rgba(100, 150, 200, 0.08) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        @keyframes pulse-red {
+            0% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
+
+        #key-stream {
+            font-family: 'Courier New', monospace;
+            font-size: 11px;
+            color: #00ffaa;
+            height: 60px;
+            overflow: hidden;
+            border-left: 2px solid #d000ff;
+            padding-left: 10px;
+            opacity: 0.9;
+        }
+
+        .drone-label {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            padding: 4px 8px;
+            font-size: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -100%);
+            pointer-events: none;
+        }
+
+        #audio-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border: 2px solid #00ffff;
+            color: #00ffff;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 1000;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="audio-overlay">CLICK TO INITIALIZE SIMULATION</div>
+    <div id="ocean-overlay"></div>
+
+    <div id="hud-left" class="hud-panel">
+        <div class="hud-title"><span>FLEET OPS</span></div>
+        <div class="stat-row"><span>SYSTEM STATUS</span><span id="sys-status"
+                class="stat-value status-secure">ONLINE</span></div>
+        <div class="stat-row"><span>ACTIVE NODES</span><span id="node-count" class="stat-value">0</span></div>
+        <div class="stat-row"><span>THREAT LEVEL</span><span id="threat-level"
+                class="stat-value status-secure">SECURE</span></div>
+    </div>
+
+    <div id="notification-panel" class="hud-panel" style="top: 220px; left: 30px; width: 300px; max-height: 400px; overflow-y: auto; pointer-events: auto; background: rgba(10, 20, 30, 0.85);">
+        <div class="hud-title" style="color:#ff3333; border-bottom-color:#ff3333; display: flex; justify-content: space-between;">
+            <span>TACTICAL ALERTS</span>
+            <span id="alert-counter" style="background:#ff3333; color:#000; padding:0 6px; border-radius:10px; font-size:10px;">0</span>
+        </div>
+        <div id="alerts-container" style="display: flex; flex-direction: column; gap: 10px;">
+            </div>
+    </div>
+
+    <div id="hud-right" class="hud-panel">
+        <div class="hud-title" style="color:#d000ff;"><span>QUANTUM LAYER</span></div>
+        <div class="stat-row"><span>BELL VALUE (S)</span><span id="q-chsh" class="stat-value status-quantum">--</span>
+        </div>
+        <div class="stat-row"><span>FIDELITY</span><span id="q-fidelity">--</span></div>
+        <div style="text-align:left; margin-top:10px;">
+            <div id="key-stream">Waiting...</div>
+        </div>
+    </div>
+
+    <div id="hud-bottom" class="hud-panel">
+        <div class="privacy-block"><span>SOURCE</span>
+            <div id="p-reporter">--</div>
+        </div>
+        <div class="privacy-block" style="flex:2"><span style="font-size:10px">ENCRYPTED BLOB</span>
+            <div id="p-cipher" style="font-size:10px; opacity:0.7;">...</div>
+        </div>
+        <div class="privacy-block"><span>SONAR TARGET</span>
+            <div id="p-avg" class="stat-value status-warn">OCEAN</div>
+        </div>
+    </div>
+
+    <div id="labels-container"></div>
+
+    <script
+        type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+    <script src="/socket.io/socket.io.js"></script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // --- 1. AUDIO SYSTEM ---
+        class SoundManager {
+            constructor() {
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.drones = new Map();
+                this.enabled = false;
+            }
+            enable() {
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                this.enabled = true;
+                document.getElementById('audio-overlay').style.display = 'none';
+            }
+            updateDroneSound(id, speed) {
+                if (!this.enabled) return;
+                if (!this.drones.has(id)) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle'; osc.frequency.value = 150;
+                    const filter = this.ctx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 600;
+                    osc.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(); gain.gain.value = 0;
+                    this.drones.set(id, { osc, gain });
+                }
+                const s = this.drones.get(id);
+                s.osc.frequency.setTargetAtTime(150 + (speed * 150), this.ctx.currentTime, 0.1);
+                s.gain.gain.setTargetAtTime(Math.min(0.1, speed * 0.08), this.ctx.currentTime, 0.1);
+            }
+            playSplash() {
+                if (!this.enabled) return;
+                const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.8, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                let lastOut = 0;
+                for (let i = 0; i < data.length; i++) {
+                    const white = Math.random() * 2 - 1;
+                    data[i] = (lastOut + (0.02 * white)) / 1.02;
+                    lastOut = data[i];
+                    data[i] *= 3.5;
+                }
+                const src = this.ctx.createBufferSource(); src.buffer = buf;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass'; filter.frequency.setValueAtTime(800, this.ctx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(100, this.ctx.currentTime + 0.8);
+                const g = this.ctx.createGain();
+                g.gain.setValueAtTime(0, this.ctx.currentTime);
+                g.gain.linearRampToValueAtTime(0.2, this.ctx.currentTime + 0.05);
+                g.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.8);
+                src.connect(filter); filter.connect(g); g.connect(this.ctx.destination); src.start();
+            }
+            playPing() {
+                if (!this.enabled) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(400, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); setTimeout(() => osc.stop(), 300);
+            }
+            removeDrone(id) {
+                if (this.drones.has(id)) {
+                    const s = this.drones.get(id);
+                    s.gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
+                    setTimeout(() => s.osc.stop(), 200);
+                    this.drones.delete(id);
+                }
+            }
+        }
+        const sfx = new SoundManager();
+        document.body.addEventListener('click', () => sfx.enable());
+
+        // --- 2. 3D SETUP ---
+        const socket = io({ query: { type: 'dashboard' } });
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+        scene.fog = new THREE.Fog(0xb0d4e3, 80, 600);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.body.appendChild(renderer.domElement);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1500);
+        camera.position.set(0, 40, 60);
+        const cameraBox = new THREE.Box3();
+        const cameraSphere = new THREE.Sphere();
+        const cameraTarget = new THREE.Vector3();
+        const cameraDesired = new THREE.Vector3();
+        const cameraLook = new THREE.Vector3();
+        const cameraOffset = new THREE.Vector3();
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        scene.add(ambientLight);
+        const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+        sun.position.set(200, 350, 200); sun.castShadow = true;
+        sun.shadow.mapSize.width = 4096; sun.shadow.mapSize.height = 4096;
+        sun.shadow.camera.far = 800; sun.shadow.camera.left = -500; sun.shadow.camera.right = 500;
+        sun.shadow.camera.top = 500; sun.shadow.camera.bottom = -500;
+        sun.shadow.bias = -0.0001; sun.shadow.normalBias = 0.05;
+        scene.add(sun);
+
+        // Add underwater lighting effect
+        const underLight = new THREE.PointLight(0x6ab7d1, 1.0, 700);
+        underLight.position.set(0, -150, 0);
+        scene.add(underLight);
+
+        // --- ENHANCED WATER SYSTEM ---
+        const waterGeo = new THREE.PlaneGeometry(1000, 1000, 256, 256);
+        const waterMat = new THREE.MeshStandardMaterial({
+            color: 0x0077be, roughness: 0.05, metalness: 0.15,
+            transparent: true, opacity: 0.8, side: THREE.DoubleSide
+        });
+        const water = new THREE.Mesh(waterGeo, waterMat);
+        water.rotation.x = -Math.PI / 2; water.receiveShadow = true; water.position.y = 0.5; scene.add(water);
+
+        // Ocean Floor
+        const floorGeo = new THREE.PlaneGeometry(1200, 1200, 64, 64);
+        const floorMat = new THREE.MeshStandardMaterial({
+            color: 0x4a3728, roughness: 0.9, metalness: 0.0
+        });
+        // Add some displacement to floor for realism
+        const floorPos = floorGeo.attributes.position;
+        for (let i = 0; i < floorPos.count; i++) {
+            floorPos.setZ(i, floorPos.getZ(i) + (Math.random() - 0.5) * 3);
+        }
+        floorPos.needsUpdate = true;
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; floor.position.y = -200; scene.add(floor);
+
+        const laserGeo = new THREE.BufferGeometry();
+        const laserMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.6, linewidth: 2 });
+        const laserMesh = new THREE.LineSegments(laserGeo, laserMat);
+        scene.add(laserMesh);
+
+        // --- 3. ENHANCED ANOMALY SYSTEM (REALISTIC OCEAN OBJECTS) ---
+        const anomalies = [];
+
+        function createSubmarine(x, z) {
+            const group = new THREE.Group();
+            // Submarine Hull
+            const hull = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 12, 20), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.7, metalness: 0.8 }));
+            hull.rotation.z = Math.PI / 2; hull.castShadow = true; hull.receiveShadow = true;
+            group.add(hull);
+
+            // Conning Tower
+            const tower = new THREE.Mesh(new THREE.BoxGeometry(2.5, 3, 1.5), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 }));
+            tower.position.y = 1.5; tower.position.x = -2; tower.castShadow = true;
+            group.add(tower);
+
+            // Periscope
+            const periscope = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 4, 8), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+            periscope.position.set(-2, 3.5, 0); periscope.castShadow = true;
+            group.add(periscope);
+
+            // Propeller
+            const prop = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.2, 12), new THREE.MeshStandardMaterial({ color: 0x444444 }));
+            prop.position.x = 5.5; prop.castShadow = true;
+            group.add(prop);
+
+            group.position.set(x, -10, z);
+            group.userData = { type: 'SUBMARINE', sonarValue: 45, threat: true, speed: (Math.random() - 0.5) * 0.03 };
+            group.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.02, (Math.random() - 0.5) * 0.01, (Math.random() - 0.5) * 0.02);
+            scene.add(group);
+            anomalies.push(group);
+        }
+
+        function createWhale(x, z) {
+            const group = new THREE.Group();
+            // Body
+            const body = new THREE.Mesh(new THREE.SphereGeometry(3, 20, 20), new THREE.MeshStandardMaterial({ color: 0x2d5a7b, roughness: 0.6 }));
+            body.scale.set(2.5, 1.2, 1);
+            body.castShadow = true; body.receiveShadow = true;
+            group.add(body);
+
+            // Head
+            const head = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshStandardMaterial({ color: 0x1f3d56 }));
+            head.position.x = -3;
+            head.castShadow = true; head.receiveShadow = true;
+            group.add(head);
+
+            // Dorsal Fin
+            const fin = new THREE.Mesh(new THREE.ConeGeometry(0.8, 3, 8), new THREE.MeshStandardMaterial({ color: 0x1a2d3d }));
+            fin.position.y = 1.2;
+            fin.rotation.z = 0.3;
+            fin.castShadow = true;
+            group.add(fin);
+
+            // Tail flukes
+            for (let side of [-1, 1]) {
+                const tail = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 12), new THREE.MeshStandardMaterial({ color: 0x1f3d56 }));
+                tail.scale.set(1.5, 0.3, 2);
+                tail.position.set(3, 0, side * 1.5);
+                tail.castShadow = true; tail.receiveShadow = true;
+                group.add(tail);
+            }
+
+            group.position.set(x, -15, z);
+            group.userData = { type: 'WHALE', sonarValue: 120, threat: false, speed: 0.015 };
+            group.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.015, (Math.random() - 0.5) * 0.005, (Math.random() - 0.5) * 0.015);
+            scene.add(group);
+            anomalies.push(group);
+        }
+
+        function createRock(x, z, size = 1) {
+            const group = new THREE.Group();
+            const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 4), new THREE.MeshStandardMaterial({ color: 0x5a5a5a, roughness: 0.85 }));
+            rock.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+            rock.castShadow = true;
+            rock.receiveShadow = true;
+            group.add(rock);
+
+            group.position.set(x, -120 + Math.random() * 40, z);
+            group.userData = { type: 'ROCK', sonarValue: 250, threat: false, speed: 0 };
+            group.userData.velocity = new THREE.Vector3(0, 0, 0);
+            scene.add(group);
+            anomalies.push(group);
+        }
+
+        function createSeaweed(x, z) {
+            const group = new THREE.Group();
+            // Multiple strands
+            for (let i = 0; i < 3; i++) {
+                const points = [];
+                let y = 0;
+                for (let j = 0; j < 20; j++) {
+                    const angle = (j / 20) * Math.PI * 2 + i * Math.PI / 3;
+                    points.push(new THREE.Vector3(Math.cos(angle) * 0.3, y, Math.sin(angle) * 0.3));
+                    y -= 2;
+                }
+                const curve = new THREE.CatmullRomCurve3(points);
+                const geo = new THREE.TubeGeometry(curve, 10, 0.15, 4);
+                const mat = new THREE.MeshStandardMaterial({ color: 0x2d5a3d, roughness: 0.7 });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.castShadow = true;
+                group.add(mesh);
+            }
+
+            group.position.set(x, -140, z);
+            group.userData = { type: 'SEAWEED', sonarValue: 180, threat: false, speed: 0 };
+            group.userData.velocity = new THREE.Vector3(0, 0, 0);
+            group.userData.wave = Math.random() * Math.PI * 2;
+            scene.add(group);
+            anomalies.push(group);
+        }
+
+        function createShipwreck(x, z) {
+            const group = new THREE.Group();
+            // Hull
+            const hull = new THREE.Mesh(new THREE.BoxGeometry(8, 4, 2), new THREE.MeshStandardMaterial({ color: 0x4a3d35, roughness: 0.9 }));
+            hull.rotation.z = 0.3;
+            hull.castShadow = true; hull.receiveShadow = true;
+            group.add(hull);
+
+            // Bridge
+            const bridge = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 1.5), new THREE.MeshStandardMaterial({ color: 0x3d3d3d }));
+            bridge.position.set(-2, 2.5, 0);
+            bridge.rotation.z = 0.2;
+            bridge.castShadow = true;
+            group.add(bridge);
+
+            // Debris/Barnacles texture effect
+            for (let i = 0; i < 15; i++) {
+                const debris = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 6), new THREE.MeshStandardMaterial({ color: 0x5a6b5a }));
+                debris.position.set((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 2);
+                debris.castShadow = true;
+                group.add(debris);
+            }
+
+            group.position.set(x, -120, z);
+            group.userData = { type: 'WRECK', sonarValue: 200, threat: false, speed: 0 };
+            group.userData.velocity = new THREE.Vector3(0, 0, 0);
+            scene.add(group);
+            anomalies.push(group);
+        }
+
+        function createBubbles(x, z) {
+            const group = new THREE.Group();
+            for (let i = 0; i < 5; i++) {
+                const bubble = new THREE.Mesh(new THREE.SphereGeometry(0.2 + Math.random() * 0.3, 8, 8), new THREE.MeshStandardMaterial({ color: 0xaabbff, transparent: true, opacity: 0.3 }));
+                bubble.position.set((Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 2);
+                group.add(bubble);
+            }
+            group.position.set(x, -60, z);
+            group.userData = { type: 'BUBBLES', sonarValue: 400, threat: false, speed: 0.02 };
+            group.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.01, 0.0, (Math.random() - 0.5) * 0.01);
+            scene.add(group);
+            anomalies.push(group);
+        }
+
+        function createThermalVent(x, z) {
+            const group = new THREE.Group();
+            // Main vent structure
+            const base = new THREE.Mesh(new THREE.ConeGeometry(2, 3, 12), new THREE.MeshStandardMaterial({ color: 0x4a3d35 }));
+            base.castShadow = true;
+            group.add(base);
+
+            // Particles emanating from vent
+            for (let i = 0; i < 8; i++) {
+                const particle = new THREE.Mesh(new THREE.SphereGeometry(0.3, 6, 6), new THREE.MeshStandardMaterial({ color: 0xff8844, emissive: 0xff8844, emissiveIntensity: 0.5 }));
+                const angle = (i / 8) * Math.PI * 2;
+                const radius = 1.5;
+                particle.position.set(Math.cos(angle) * radius, (Math.random() - 0.5) * 2 + 1, Math.sin(angle) * radius);
+                group.add(particle);
+            }
+
+            group.position.set(x, -150, z);
+            group.userData = { type: 'THERMAL_VENT', sonarValue: 80, threat: false, speed: 0 };
+            group.userData.velocity = new THREE.Vector3(0, 0, 0);
+            scene.add(group);
+            anomalies.push(group);
+        }
+
+        // Spawn diverse ocean environment - expanded
+        createSubmarine(50, 60);
+        createSubmarine(-70, -40);
+        createSubmarine(120, 30);
+        createSubmarine(-100, 100);
+
+        createWhale(-30, 20);
+        createWhale(40, -50);
+        createWhale(80, 100);
+        createWhale(-120, -80);
+
+        createShipwreck(-80, 90);
+        createShipwreck(100, -100);
+        createShipwreck(0, 0);
+        createShipwreck(-150, 150);
+
+        createSeaweed(-50, 0);
+        createSeaweed(30, -70);
+        createSeaweed(70, 50);
+        createSeaweed(-100, 80);
+        createSeaweed(110, -120);
+
+        // Scattered rocks on ocean floor - increased
+        for (let i = 0; i < 40; i++) {
+            createRock((Math.random() - 0.5) * 600, (Math.random() - 0.5) * 600, 0.3 + Math.random() * 3);
+        }
+
+        // Thermal vents - multiple locations
+        createThermalVent(100, 80);
+        createThermalVent(-90, -70);
+        createThermalVent(50, -140);
+        createThermalVent(-130, 110);
+
+        // Random bubble sources
+        createBubbles(60, -30);
+        createBubbles(-40, 80);
+        createBubbles(120, 120);
+        createBubbles(-150, -100);
+
+        // --- 4. DRONE MODEL & PARTICLES ---
+        const drones = {};
+        const particles = new THREE.Group();
+        scene.add(particles);
+
+        function createDroneMesh(id) {
+            const group = new THREE.Group();
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.5, metalness: 0.8 });
+            const glowMat = new THREE.MeshStandardMaterial({ color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 0.5 });
+            const propMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+
+            const fuselage = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.2, 4, 8), bodyMat);
+            fuselage.rotation.z = Math.PI / 2; fuselage.castShadow = true; fuselage.receiveShadow = true; group.add(fuselage);
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.05, 0.4), glowMat);
+            strip.position.y = 0.15; group.add(strip);
+
+            const props = [];
+            const arms = [{ x: 0.8, z: 0.8 }, { x: -0.8, z: 0.8 }, { x: 0.8, z: -0.8 }, { x: -0.8, z: -0.8 }];
+            arms.forEach(pos => {
+                const arm = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.15), bodyMat);
+                arm.position.set(pos.x / 2, 0, pos.z / 2); arm.rotation.y = Math.atan2(pos.z, pos.x); arm.castShadow = true; group.add(arm);
+                const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.12, 0.2, 16), bodyMat);
+                motor.position.set(pos.x, 0.05, pos.z); motor.castShadow = true; group.add(motor);
+                const propGroup = new THREE.Group();
+                for (let i = 0; i < 2; i++) {
+                    const b = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.02, 0.08), propMat);
+                    b.rotation.y = i * Math.PI / 2; b.castShadow = false; propGroup.add(b);
+                }
+                propGroup.position.set(pos.x, 0.18, pos.z); group.add(propGroup); props.push(propGroup);
+            });
+
+            const holo = new THREE.Group();
+            const nuc = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshBasicMaterial({ color: 0x4b0082, wireframe: true }));
+            holo.add(nuc);
+            const rMat = new THREE.MeshBasicMaterial({ color: 0x8A2BE2 });
+            const rGeo = new THREE.TorusGeometry(1.2, 0.03, 8, 40);
+            [0, Math.PI / 3, -Math.PI / 3].forEach(ry => { const r = new THREE.Mesh(rGeo, rMat); r.rotation.x = Math.PI / 2; r.rotation.y = ry; holo.add(r); });
+            holo.position.y = 1.8; group.add(holo);
+
+            const div = document.createElement('div');
+            div.className = 'drone-label'; div.innerText = "INIT...";
+            document.getElementById('labels-container').appendChild(div);
+
+            // Added lastUpdate time to throttle network calls
+            group.userData = { props, labelDiv: div, hologram: holo, status: 'SECURE', glowMat, sensorData: { beta: 0, gamma: 0, throttle: 0 }, lastScan: 0 };
+            scene.add(group);
+            return group;
+        }
+
+        function emitSpray(x, z, intensity) {
+            if (particles.children.length > 500) return;
+            const geo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+            const mat = new THREE.MeshBasicMaterial({ color: 0xccddff, transparent: true, opacity: 0.5 });
+            const p = new THREE.Mesh(geo, mat);
+            p.position.set(x + (Math.random() - 0.5) * 1.5, 2 + (Math.random() - 0.5) * 2, z + (Math.random() - 0.5) * 1.5);
+            p.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.4, Math.random() * 0.6 * intensity, (Math.random() - 0.5) * 0.4);
+            p.userData.life = 1.0;
+            particles.add(p);
+        }
+
+        // Ambient underwater particles
+        setInterval(() => {
+            if (particles.children.length > 600) return;
+            const geo = new THREE.SphereGeometry(0.05, 4, 4);
+            const mat = new THREE.MeshBasicMaterial({ color: 0x8899aa, transparent: true, opacity: 0.3 });
+            const p = new THREE.Mesh(geo, mat);
+            p.position.set((Math.random() - 0.5) * 400, Math.random() * 200 - 100, (Math.random() - 0.5) * 400);
+            p.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.02, (Math.random() - 0.5) * 0.01, (Math.random() - 0.5) * 0.02);
+            p.userData.life = 0.5;
+            particles.add(p);
+        }, 500);
+
+        // --- 5. NETWORK HANDLERS ---
+        const els = {
+            chsh: document.getElementById('q-chsh'),
+            fid: document.getElementById('q-fidelity'),
+            key: document.getElementById('key-stream'),
+            sys: document.getElementById('sys-status'),
+            count: document.getElementById('node-count'),
+            threat: document.getElementById('threat-level'),
+            rep: document.getElementById('p-reporter'),
+            ciph: document.getElementById('p-cipher'),
+            avg: document.getElementById('p-avg')
+        };
+
+        let lastQuantumPulse = 0;
+        let lastPrivacyPulse = 0;
+
+        socket.on('quantumPulse', d => {
+            lastQuantumPulse = Date.now();
+            els.chsh.innerText = d.chsh;
+            els.fid.innerText = d.fidelity;
+            if (!els.key.dataset.ready) {
+                els.key.dataset.ready = '1';
+                els.key.innerText = '';
+            }
+            els.key.innerText = d.keyFragment + els.key.innerText.substring(0, 100);
+        });
+
+        socket.on('privacyPulse', d => {
+            lastPrivacyPulse = Date.now();
+            els.rep.innerText = d.reporter;
+            els.ciph.innerText = d.ciphertext;
+            els.avg.innerText = d.average + " m";
+        });
+
+        socket.on('backendError', d => {
+            if (d.source === 'quantum' && Date.now() - lastQuantumPulse > 2000) {
+                els.chsh.innerText = '--';
+                els.fid.innerText = '--';
+                if (!els.key.dataset.ready) els.key.innerText = 'Waiting...';
+            }
+            if (d.source === 'privacy' && Date.now() - lastPrivacyPulse > 3000) {
+                els.rep.innerText = '--';
+                els.ciph.innerText = '...';
+                els.avg.innerText = 'OCEAN';
+            }
+            console.warn('Backend error:', d.source, d.message);
+        });
+
+        const alertsContainer = document.getElementById('alerts-container');
+        const alertCounter = document.getElementById('alert-counter');
+        let activeAlerts = 0;
+
+        socket.on('intrusionAlert', (alertData) => {
+            const alertId = 'alert-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+
+            const alertElement = document.createElement('div');
+            alertElement.id = alertId;
+            alertElement.style.background = 'rgba(255, 51, 51, 0.1)';
+            alertElement.style.borderLeft = '3px solid #ff3333';
+            alertElement.style.padding = '12px';
+            alertElement.style.fontSize = '12px';
+            alertElement.style.boxShadow = '0 4px 10px rgba(0,0,0,0.5)';
+
+            alertElement.innerHTML = `
+                <div style="color:#ff9999; margin-bottom: 10px; font-family: monospace; line-height: 1.4;">
+                    <strong>[!] SYSTEM BREACH</strong><br>
+                    ${alertData.message}
+                </div>
+                <div style="display: flex; gap: 6px;">
+                    <button onclick="resolveAlert('${alertId}', '${alertData.id}', 'ATTACK')" style="flex:1; background:#ff3333; color:#000; border:none; padding:8px; cursor:pointer; font-weight:bold; font-size:11px;">EXECUTE STRIKE</button>
+                    <button onclick="resolveAlert('${alertId}', '${alertData.id}', 'REJECT')" style="flex:1; background:#1a1a1a; color:#ccc; border:1px solid #555; padding:8px; cursor:pointer; font-size:11px;">REJECT (IGNORE)</button>
+                </div>
+            `;
+
+            alertsContainer.prepend(alertElement);
+            activeAlerts++;
+            alertCounter.innerText = activeAlerts;
+            sfx.playPing();
+        });
+
+        socket.on('sonarAlert', (alertData) => {
+            const alertId = 'alert-sonar-' + Date.now();
+
+            const alertElement = document.createElement('div');
+            alertElement.id = alertId;
+            alertElement.style.background = 'rgba(255, 170, 0, 0.1)';
+            alertElement.style.borderLeft = '3px solid #ffaa00';
+            alertElement.style.padding = '12px';
+            alertElement.style.fontSize = '12px';
+            alertElement.style.boxShadow = '0 4px 10px rgba(0,0,0,0.5)';
+
+            alertElement.innerHTML = `
+                <div style="color:#ffcc00; margin-bottom: 10px; font-family: monospace; line-height: 1.4;">
+                    <strong>[!] EXTERNAL THREAT DETECTED</strong><br>
+                    Hostile ${alertData.type} identified by node ${alertData.droneId}.<br>
+                    Depth: ${alertData.depth}m | Range: ${alertData.range.toFixed(1)}m.
+                </div>
+                <div style="display: flex; gap: 6px;">
+                    <button onclick="dismissSonarAlert('${alertId}')" style="flex:1; background:#1a1a1a; color:#ccc; border:1px solid #555; padding:8px; cursor:pointer; font-size:11px;">DISMISS ALARM</button>
+                </div>
+            `;
+
+            alertsContainer.prepend(alertElement);
+            activeAlerts++;
+            alertCounter.innerText = activeAlerts;
+            sfx.playPing();
+        });
+
+        window.resolveAlert = function(elementId, targetId, action) {
+            const alertBox = document.getElementById(elementId);
+
+            if (action === 'ATTACK') {
+                alertBox.innerHTML = '<div style="color:#00ffaa; text-align:center; padding:10px;">NEUTRALIZING TARGET...</div>';
+                socket.emit('executeOmega', targetId);
+                setTimeout(() => alertBox.remove(), 2000);
+            } else {
+                alertBox.remove();
+                socket.emit('restoreDrone', targetId);
+            }
+
+            activeAlerts--;
+            alertCounter.innerText = activeAlerts < 0 ? 0 : activeAlerts;
+        };
+
+        window.dismissSonarAlert = function(elementId) {
+            const alertBox = document.getElementById(elementId);
+            if (alertBox) alertBox.remove();
+            activeAlerts--;
+            alertCounter.innerText = activeAlerts < 0 ? 0 : activeAlerts;
+        };
+
+        socket.on('updateDrone', d => {
+            if (!drones[d.id]) drones[d.id] = createDroneMesh(d.id);
+            const drone = drones[d.id];
+
+            // Just update sensor target, physics happens in animate()
+            drone.userData.sensorData = { beta: d.beta || 0, gamma: d.gamma || 0, throttle: d.throttle || 0 };
+            drone.userData.status = d.securityState;
+
+            const lbl = drone.userData.labelDiv;
+            if (d.securityState === 'COMPROMISED') {
+                lbl.style.borderColor = "#ff3333";
+                lbl.style.color = "#ff3333";
+                lbl.innerText = `[?] UNKNOWN NODE`;
+                
+                drone.userData.glowMat.color.setHex(0xff0000);
+                drone.userData.glowMat.emissive.setHex(0xff0000);
+                drone.userData.hologram.children.forEach(c => c.material.color.setHex(0xff0000));
+                els.threat.innerText = "INTRUSION";
+                els.threat.className = "stat-value status-danger";
+            } else {
+                lbl.style.borderColor = "#fff"; lbl.style.color = "#fff"; lbl.innerText = d.name;
+                drone.userData.glowMat.color.setHex(0x00ffff); drone.userData.glowMat.emissive.setHex(0x00ffff);
+                drone.userData.hologram.children[0].material.color.setHex(0x4b0082);
+                els.threat.innerText = "SECURE"; els.threat.className = "stat-value status-secure";
+            }
+            els.count.innerText = Object.keys(drones).length;
+            if (Object.keys(drones).length > 0) els.sys.innerText = "ONLINE";
+        });
+
+        socket.on('removeDrone', id => { if (drones[id]) { drones[id].userData.labelDiv.remove(); scene.remove(drones[id]); delete drones[id]; sfx.removeDrone(id); } });
+
+        // --- 6. MAIN LOOP (PHYSICS & SONAR) ---
+        const clock = new THREE.Clock();
+
+        // --- THREAT INJECTION LOGIC ---
+        window.triggerThreat = function(type) {
+            const droneIds = Object.keys(drones);
+            if (droneIds.length === 0) {
+                alert("Waiting for drones to connect...");
+                return;
+            }
+
+            const targetId = droneIds[0];
+            let threatData = { id: targetId, qber: 0.02, latency_ms: 25, force_g: 1.0 };
+
+            if (type === 'JAMMING') {
+                threatData.latency_ms = 2500;
+            } else if (type === 'KINETIC') {
+                threatData.force_g = 28.5;
+                drones[targetId].userData.sensorData.gamma = 45;
+                drones[targetId].userData.sensorData.beta = -45;
+            } else if (type === 'QUANTUM') {
+                threatData.qber = 0.26;
+                const chsh = document.getElementById('q-chsh');
+                chsh.innerText = "1.9842";
+                chsh.className = "stat-value status-danger";
+            } else if (type === 'POISON') {
+                socket.emit('environmentData', {
+                    droneId: targetId,
+                    depth: 0,
+                    type: 'POISONED_DATA',
+                    threat: true,
+                    detected: true,
+                    range: 0,
+                    objectData: { type: 'POISONED_DATA', threat: true, sonarValue: 0, range: 0 }
+                });
+                return;
+            } else if (type === 'NORMAL') {
+                const chsh = document.getElementById('q-chsh');
+                chsh.className = "stat-value status-quantum";
+                return;
+            }
+
+            socket.emit('telemetryUpdate', threatData);
+        };
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+            const surfaceY = water.position.y;
+            const minSubDepth = -120;
+            const maxSubDepth = -10;
+            const whaleDeepY = -60;
+            const whaleBreachY = surfaceY + 4;
+            const bubbleMinY = -120;
+            const bubbleMaxY = -30;
+
+            // Move Anomalies with unique behaviors
+            anomalies.forEach(a => {
+                const behavior = a.userData;
+
+                // Update position
+                a.position.add(a.userData.velocity);
+
+                // Wrap around world or reset
+                if (a.position.x > 300) a.position.x = -300;
+                if (a.position.x < -300) a.position.x = 300;
+                if (a.position.z > 300) a.position.z = -300;
+                if (a.position.z < -300) a.position.z = 300;
+
+                // Type-specific behaviors
+                if (behavior.type === 'SEAWEED') {
+                    // Wave motion
+                    a.rotation.z += Math.sin(time * 0.8 + behavior.wave) * 0.02;
+                }
+                else if (behavior.type === 'SUBMARINE') {
+                    // Slow patrol patterns
+                    if (a.position.y > maxSubDepth) behavior.velocity.y = -Math.abs(behavior.velocity.y || 0.005);
+                    if (a.position.y < minSubDepth) behavior.velocity.y = Math.abs(behavior.velocity.y || 0.005);
+                    a.position.y += Math.sin(time * 0.3) * 0.05;
+                    a.rotation.y += 0.0005;
+                }
+                else if (behavior.type === 'WHALE') {
+                    // Graceful movement
+                    if (a.position.y > whaleBreachY) {
+                        behavior.velocity.y = -Math.abs(behavior.velocity.y) - 0.01;
+                        a.rotation.x = 0.5;
+                    }
+                    if (a.position.y < whaleDeepY) {
+                        behavior.velocity.y = Math.abs(behavior.velocity.y) + 0.005;
+                        a.rotation.x = -0.5;
+                    }
+                    if (a.position.y < surfaceY && a.position.y > whaleDeepY + 5) {
+                        a.rotation.x *= 0.95;
+                    }
+                    a.position.y += Math.sin(time * 0.2) * 0.08;
+                    a.rotation.y = Math.atan2(a.userData.velocity.z, a.userData.velocity.x);
+                }
+                else if (behavior.type === 'THERMAL_VENT') {
+                    // Vent glow pulsing
+                    a.children.slice(1).forEach((p, i) => {
+                        p.position.y += 0.02;
+                        p.material.emissiveIntensity = 0.3 + Math.sin(time * 2 + i) * 0.3;
+                        if (p.position.y > 3) p.position.y = 0;
+                    });
+                }
+                else if (behavior.type === 'BUBBLES') {
+                    // Bubbles float upward
+                    if (a.position.y > bubbleMaxY) behavior.velocity.y = -0.01;
+                    if (a.position.y < bubbleMinY) behavior.velocity.y = 0.01;
+                    a.children.forEach((b, i) => {
+                        b.position.y += 0.03;
+                        b.rotation.y += 0.01;
+                        if (a.position.y + b.position.y > surfaceY - 1.5) b.position.y = -5;
+                    });
+                }
+            });
+
+            Object.values(drones).forEach(d => {
+                const sensors = d.userData.sensorData;
+                const th = (sensors.throttle || 0) + 1.5;
+                d.position.y += (th - d.position.y) * 0.1;
+
+                if (d.userData.status !== 'COMPROMISED') {
+                    d.rotation.z += (-sensors.beta * 0.05 - d.rotation.z) * 0.1;
+                    d.rotation.x += (sensors.gamma * 0.05 - d.rotation.x) * 0.1;
+                    const speed = 0.15;
+                    if (sensors.gamma < -5) d.translateZ(-speed); if (sensors.gamma > 5) d.translateZ(speed);
+                    if (sensors.beta > 5) d.translateX(speed); if (sensors.beta < -5) d.translateX(-speed);
+                }
+
+                // VIRTUAL SONAR SCANNER
+                // Check if drone is above an anomaly
+                const now = Date.now();
+                if (now - d.userData.lastScan > 2000) { // Scan every 2 seconds
+                    let detected = null;
+                    let minDist = 20; // Scan radius
+
+                    anomalies.forEach(a => {
+                        // Flat distance (ignore height)
+                        const dx = d.position.x - a.position.x;
+                        const dz = d.position.z - a.position.z;
+                        const dist = Math.sqrt(dx * dx + dz * dz);
+
+                        if (dist < minDist) {
+                            detected = a.userData;
+                            minDist = dist;
+                        }
+                    });
+
+                    // Prepare Sonar Payload with detailed detection data
+                    const droneId = Object.keys(drones).find(key => drones[key] === d);
+                    const sonarData = {
+                        droneId: droneId,
+                        depth: detected ? detected.sonarValue : 500,
+                        type: detected ? detected.type : 'OCEAN',
+                        threat: detected ? detected.threat || false : false,
+                        range: minDist,
+                        detected: detected ? true : false,
+                        objectData: detected ? {
+                            type: detected.type,
+                            threat: detected.threat,
+                            sonarValue: detected.sonarValue,
+                            range: minDist
+                        } : null
+                    };
+
+                    // Send to Server
+                    socket.emit('environmentData', sonarData);
+
+                    // Store detection data on drone for controller display
+                    d.userData.lastDetection = detected ? {
+                        type: detected.type,
+                        threat: detected.threat,
+                        range: minDist,
+                        time: now
+                    } : null;
+
+                    if (detected) sfx.playPing(); // Ping sound on detection
+
+                    d.userData.lastScan = now;
+                }
+
+                // Update Audio
+                const speed = (Math.abs(sensors.beta) + Math.abs(sensors.gamma)) / 20;
+                sfx.updateDroneSound(d.id, speed); // Simplified ID
+
+                // VFX
+                d.userData.props.forEach(p => p.rotation.y += 0.8);
+                if (d.userData.status !== 'COMPROMISED') {
+                    d.userData.hologram.children[0].rotation.y = time * 2;
+                    d.userData.hologram.children.slice(1).forEach((r, i) => r.rotation.z = time * 3 + i);
+                }
+                if (d.position.y < 2.5) {
+                    emitSpray(d.position.x, d.position.z, 2.5 - d.position.y);
+                    if (Math.random() > 0.96) sfx.playSplash();
+                }
+
+                const v = d.position.clone(); v.y += 2.5; v.project(camera);
+                const x = (v.x * .5 + .5) * window.innerWidth; const y = (-(v.y * .5) + .5) * window.innerHeight;
+                const lbl = d.userData.labelDiv;
+                if (v.z > 1) lbl.style.display = 'none'; else { lbl.style.display = 'block'; lbl.style.left = `${x}px`; lbl.style.top = `${y}px`; }
+            });
+
+            for (let i = particles.children.length - 1; i >= 0; i--) {
+                const p = particles.children[i];
+                p.position.add(p.userData.velocity);
+                p.userData.velocity.y -= 0.015;
+                p.userData.life -= 0.03;
+                p.material.opacity = p.userData.life;
+                if (p.userData.life <= 0 || p.position.y < 0) particles.remove(p);
+            }
+
+            const pos = waterGeo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                const y = pos.getY(i);
+                // Multiple wave layers for realism
+                const wave1 = Math.sin(x * 0.08 + time) * 0.6;
+                const wave2 = Math.cos(y * 0.12 + time * 0.7) * 0.4;
+                const wave3 = Math.sin((x + y) * 0.06 + time * 0.5) * 0.3;
+                const heightVar = Math.sin(x * 0.05 + time * 1.2) * 0.2;
+                pos.setZ(i, wave1 + wave2 + wave3 + heightVar);
+            }
+            pos.needsUpdate = true;
+
+            const active = Object.values(drones).filter(d => d.userData.status !== 'COMPROMISED');
+            const lPos = [], lCol = [];
+            for (let i = 0; i < active.length; i++) {
+                for (let j = i + 1; j < active.length; j++) {
+                    if (active[i].position.distanceTo(active[j].position) < 30) {
+                        lPos.push(active[i].position.x, active[i].position.y, active[i].position.z);
+                        lPos.push(active[j].position.x, active[j].position.y, active[j].position.z);
+                        lCol.push(0.2, 0, 0.8, 0.2, 0, 0.8);
+                    }
+                }
+            }
+            laserGeo.setAttribute('position', new THREE.Float32BufferAttribute(lPos, 3));
+            laserGeo.setAttribute('color', new THREE.Float32BufferAttribute(lCol, 3));
+
+            const activeForCamera = Object.values(drones).filter(d => d.userData.status !== 'COMPROMISED');
+
+            if (activeForCamera.length > 0) {
+                const center = new THREE.Vector3();
+                activeForCamera.forEach(d => center.add(d.position));
+                center.divideScalar(activeForCamera.length);
+
+                let dist = 0;
+                activeForCamera.forEach(d => { dist = Math.max(dist, d.position.distanceTo(center)); });
+                const zoom = Math.max(50, dist * 1.5);
+
+                camera.position.lerp(center.clone().add(new THREE.Vector3(30, zoom * 0.6, zoom * 0.8)), 0.05);
+                camera.lookAt(center.clone().add(new THREE.Vector3(0, 10, 0)));
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+
+</html>

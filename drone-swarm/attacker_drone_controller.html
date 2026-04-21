@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ROGUE NODE CONTROLLER</title>
+    <style>
+        body {
+            background-color: #0a0a0a;
+            color: #ff3333;
+            font-family: "Courier New", Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        .hacker-panel {
+            border: 2px solid #ff3333;
+            padding: 20px;
+            text-align: center;
+            background: rgba(255, 0, 0, 0.05);
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.3);
+        }
+        h1 { margin: 0 0 10px 0; font-size: 24px; letter-spacing: 2px; }
+        .status { color: #aaaaaa; font-size: 14px; margin-bottom: 20px; }
+        .data-readout { text-align: left; font-size: 12px; margin-bottom: 20px; color: #ff9999; }
+        button {
+            background-color: #ff3333;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+        button:active { background-color: #cc0000; }
+        #spoof-btn { background-color: #d000ff; color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="hacker-panel">
+        <h1>ROGUE NODE</h1>
+        <div class="status" id="connection-status">DISCONNECTED FROM SWARM</div>
+
+        <div class="data-readout">
+            <div>ID: <span id="rogue-id">Generating...</span></div>
+            <div>SIG: <span style="color:#ff3333; font-weight:bold;">[INVALID_DILITHIUM_KEY]</span></div>
+            <div>PITCH: <span id="val-beta">0</span>°</div>
+            <div>ROLL: <span id="val-gamma">0</span>°</div>
+        </div>
+
+        <button id="connect-btn" onclick="connectRogue()">INFILTRATE SWARM</button>
+        <button id="spoof-btn" onclick="spoofSonar()" style="display:none;">SPOOF SONAR (POISON)</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        let socket;
+        let rogueId = "ROGUE-" + Math.floor(Math.random() * 1000);
+        document.getElementById("rogue-id").innerText = rogueId;
+
+        let beta = 0;
+        let gamma = 0;
+
+        function connectRogue() {
+            // Connect to the server as a drone
+            socket = io({ query: { type: "drone", id: rogueId, name: rogueId } });
+
+            socket.on("killSwitch", (targetId) => {
+                if (targetId === rogueId) {
+                    document.body.innerHTML = `
+                        <div style="display:flex; height:100vh; align-items:center; justify-content:center; background:#cc0000; color:#fff; flex-direction:column;">
+                            <h1 style="font-size:40px;">CRITICAL SYSTEM FAILURE</h1>
+                            <p>PROTOCOL OMEGA EXECUTED. CONNECTION TERMINATED.</p>
+                        </div>
+                    `;
+                    socket.disconnect();
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 3000);
+                }
+            });
+
+            socket.on("connect", () => {
+                document.getElementById("connection-status").innerText = "INFILTRATION SUCCESSFUL";
+                document.getElementById("connection-status").style.color = "#00ffaa";
+                document.getElementById("connect-btn").style.display = "none";
+                document.getElementById("spoof-btn").style.display = "block";
+
+                // Start sending telemetry with a intentionally bad signature
+                startHijacking();
+            });
+        }
+
+        function startHijacking() {
+            // Listen to the phone's physical gyroscope
+            window.addEventListener("deviceorientation", (event) => {
+                beta = Math.round(event.beta || 0);
+                gamma = Math.round(event.gamma || 0);
+
+                document.getElementById("val-beta").innerText = beta;
+                document.getElementById("val-gamma").innerText = gamma;
+
+                // Send movement data to the server, but attach a fake signature
+                socket.emit("droneTelemetry", {
+                    id: rogueId,
+                    beta: beta,
+                    gamma: gamma,
+                    throttle: 0,
+                    signature: "FAKE_SIG_INVALID_CRYPTO",
+                    isRogue: true
+                });
+            });
+        }
+
+        function spoofSonar() {
+            // This triggers Scenario 4: Data Poisoning
+            if (socket) {
+                socket.emit("environmentData", {
+                    droneId: rogueId,
+                    depth: 0,
+                    type: "POISONED_DATA",
+                    threat: true
+                });
+                alert("Poisoned sonar data injected into the swarm!");
+            }
+        }
+    </script>
+</body>
+</html>
